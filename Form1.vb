@@ -12,12 +12,13 @@ Public Class Form1
         Try
             connection.Open()
 
-
-            Dim cmd As New MySqlCommand("SELECT COUNT(*) FROM tbl_users WHERE UserName = @user AND Password = @pass", connection)
+            Dim cmd As New MySqlCommand("SELECT * FROM tbl_users WHERE UserName = @user AND Password = @pass", connection)
             cmd.Parameters.AddWithValue("@user", TextBoxUserName.Text)
             cmd.Parameters.AddWithValue("@pass", TextBoxPassword.Text)
 
-            If CInt(cmd.ExecuteScalar()) > 0 Then
+            Dim reader As MySqlDataReader = cmd.ExecuteReader
+
+            If reader.Read Then
                 Dim main As New Form2
                 main.Show()
                 Me.Hide()
@@ -25,6 +26,8 @@ Public Class Form1
                 MessageBox.Show("Incorrect username or password.")
                 TextBoxPassword.Clear()
             End If
+
+            reader.Close()
         Catch ex As Exception
             MessageBox.Show("Error: " & ex.Message)
         Finally
