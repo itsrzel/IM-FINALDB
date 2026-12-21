@@ -15,7 +15,6 @@ Public Class Form2
         DataGridViewOrders.DataSource = cart
         DataGridViewOrders.Columns(0).Visible = False
 
-    
         DateTimePickerFrom.Value = New Date(Date.Today.Year, Date.Today.Month, 1)
         DateTimePickerTo.Value = Date.Today
 
@@ -39,28 +38,27 @@ Public Class Form2
             MessageBox.Show("Failed: " & ex.Message)
         End Try
     End Sub
+
     Private Sub LoadSizes()
-    Try
-        Dim query As String = "SELECT SizeName FROM tbl_size ORDER BY SizeKey"
+        Try
+            Dim query As String = "SELECT SizeName FROM tbl_size ORDER BY SizeKey"
+            Dim table As New DataTable
+            Dim adapter As New MySqlDataAdapter(query, connection)
 
-        Dim table As New DataTable
-        Dim adapter As New MySqlDataAdapter(query, connection)
+            adapter.Fill(table)
 
-        adapter.Fill(table)
+            ComboBoxSize.DataSource = table
+            ComboBoxSize.DisplayMember = "SizeName"
+            ComboBoxSize.ValueMember = "SizeName"
 
-        ComboBoxSize.DataSource = table
-        ComboBoxSize.DisplayMember = "SizeName"
-        ComboBoxSize.ValueMember = "SizeName"
+            If ComboBoxSize.Items.Count > 0 Then
+                ComboBoxSize.SelectedIndex = 0
+            End If
 
-        If ComboBoxSize.Items.Count > 0 Then
-            ComboBoxSize.SelectedIndex = 0
-        End If
-
-    Catch ex As Exception
-        MessageBox.Show("Failed to load sizes: " & ex.Message)
-    End Try
-End Sub
-
+        Catch ex As Exception
+            MessageBox.Show("Failed to load size: " & ex.Message)
+        End Try
+    End Sub
     Private Sub LoadProducts()
         Try
             Dim adapter As New MySqlDataAdapter("SELECT * FROM tbl_products ORDER BY FlavorID", connection)
@@ -78,12 +76,12 @@ End Sub
     End Sub
 
     Private Sub LoadInventory()
-        Dim openedHere As Boolean = False
+        Dim didOpen As Boolean = False
 
         Try
             If connection.State = ConnectionState.Closed Then
                 connection.Open()
-                openedHere = True
+                didOpen = True
             End If
 
             Dim adapter As New MySqlDataAdapter("SELECT * FROM tbl_inventory ORDER BY ItemID", connection)
@@ -98,7 +96,7 @@ End Sub
         Catch ex As Exception
             MessageBox.Show("Failed: " & ex.Message)
         Finally
-            If openedHere AndAlso connection.State = ConnectionState.Open Then
+            If didOpen AndAlso connection.State = ConnectionState.Open Then
                 connection.Close()
             End If
         End Try
@@ -212,14 +210,14 @@ End Sub
             Return
         End If
 
-        Dim trans As MySqlTransaction = Nothing 
+        Dim trans As MySqlTransaction = Nothing
 
         Try
             connection.Open()
             trans = connection.BeginTransaction()
 
             Dim cmd As New MySqlCommand("INSERT INTO tbl_orders (TotalAmount, Payment, ChangeAmount) VALUES (@total, @pay, @change)", connection)
-            cmd.Transaction = trans 
+            cmd.Transaction = trans
             cmd.Parameters.AddWithValue("@total", totalAmount)
             cmd.Parameters.AddWithValue("@pay", payment)
             cmd.Parameters.AddWithValue("@change", payment - totalAmount)
@@ -236,7 +234,7 @@ End Sub
                                             "WHERE f.FlavorID = @fid AND TRIM(r.Size) = TRIM(@size)"
 
                 Dim cmmd As New MySqlCommand(Query, connection)
-                cmmd.Transaction = trans 
+                cmmd.Transaction = trans
                 cmmd.Parameters.AddWithValue("@fid", row("FlavorID"))
                 cmmd.Parameters.AddWithValue("@size", row("Size"))
 
@@ -298,11 +296,11 @@ End Sub
             cmd.CommandText = "INSERT INTO tbl_salesreport (OrderDetailID, OrderID, DateKey, FlavorKey, SizeKey, Quantity, UnitPrice, SalesAmount) SELECT d.OrderDetailID, o.OrderID, DATE_FORMAT(o.OrderDate, '%Y%m%d'), f.FlavorKey, s.SizeKey, d.Quantity, d.UnitPrice, d.Subtotal FROM tbl_orderdetails d JOIN tbl_orders o ON o.OrderID = d.OrderID JOIN tbl_flavor f ON f.FlavorID = d.FlavorID JOIN tbl_size s ON s.SizeName = d.Size WHERE o.OrderID = @oid"
             cmd.ExecuteNonQuery()
 
-            trans.Commit() 
+            trans.Commit()
 
             MessageBox.Show("Order #" & orderId & " saved. Change: " & (payment - totalAmount).ToString("0.00"))
         Catch ex As Exception
-            If trans IsNot Nothing Then trans.Rollback() 
+            If trans IsNot Nothing Then trans.Rollback()
             MessageBox.Show("Failed: " & ex.Message)
             Return
         Finally
@@ -489,7 +487,7 @@ End Sub
         TextBoxItem.Text = ""
         TextBoxStock.Text = ""
         TextBoxUnit.Text = ""
-        TextBoxStatus.Text = "In Stock" 
+        TextBoxStatus.Text = "In Stock"
         TextBoxCategory.Focus()
     End Sub
 
@@ -648,7 +646,7 @@ End Sub
                     ElseIf stockValue <= 10 Then
                         newStatus = "Low Stock"
                     Else
-                        newStatus = "In Stock" 
+                        newStatus = "In Stock" '
                     End If
                 Else
                     newStatus = "Not Available"
