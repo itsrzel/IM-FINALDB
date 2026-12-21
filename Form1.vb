@@ -1,7 +1,7 @@
 Imports MySql.Data.MySqlClient
 
 Public Class Form1
-    Dim connection As New MySqlConnection("Server=10.47.131.250;Database=db_milkteashop;Uid=root;Pwd=;")
+    Dim connection As New MySqlConnection("Server=localhost;Database=db_milkteashop;Uid=root;Pwd=;")
 
     Private Sub ButtonLogIn_Click(sender As Object, e As EventArgs) Handles ButtonLogin.Click
         If TextBoxUserName.Text = "" Or TextBoxPassword.Text = "" Then
@@ -18,7 +18,7 @@ Public Class Form1
 
             Dim reader As MySqlDataReader = cmd.ExecuteReader
 
-            If reader.Read Then
+            If reader.Read() Then
                 Dim main As New Form2
                 main.Show()
                 Me.Hide()
