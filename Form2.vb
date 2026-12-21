@@ -194,10 +194,14 @@ Public Class Form2
             Return
         End If
 
+        Dim trans As MySqlTransaction = Nothing 
+
         Try
             connection.Open()
+            trans = connection.BeginTransaction()
 
             Dim cmd As New MySqlCommand("INSERT INTO tbl_orders (TotalAmount, Payment, ChangeAmount) VALUES (@total, @pay, @change)", connection)
+            cmd.Transaction = trans 
             cmd.Parameters.AddWithValue("@total", totalAmount)
             cmd.Parameters.AddWithValue("@pay", payment)
             cmd.Parameters.AddWithValue("@change", payment - totalAmount)
@@ -214,6 +218,7 @@ Public Class Form2
                                             "WHERE f.FlavorID = @fid AND TRIM(r.Size) = TRIM(@size)"
 
                 Dim cmmd As New MySqlCommand(Query, connection)
+                cmmd.Transaction = trans 
                 cmmd.Parameters.AddWithValue("@fid", row("FlavorID"))
                 cmmd.Parameters.AddWithValue("@size", row("Size"))
 
@@ -244,7 +249,6 @@ Public Class Form2
 
                 Next
 
-                ' Save the order details
                 cmd.Parameters.Clear()
                 cmd.CommandText = "INSERT INTO tbl_orderdetails (OrderID, FlavorID, Size, Quantity, UnitPrice, Subtotal) VALUES (@oid, @fid, @size, @qty, @price, @sub)"
                 cmd.Parameters.AddWithValue("@oid", orderId)
@@ -279,8 +283,11 @@ Public Class Form2
             cmd.CommandText = "INSERT INTO tbl_salesreport (OrderDetailID, OrderID, DateKey, FlavorKey, SizeKey, Quantity, UnitPrice, SalesAmount) SELECT d.OrderDetailID, o.OrderID, DATE_FORMAT(o.OrderDate, '%Y%m%d'), f.FlavorKey, s.SizeKey, d.Quantity, d.UnitPrice, d.Subtotal FROM tbl_orderdetails d JOIN tbl_orders o ON o.OrderID = d.OrderID JOIN tbl_flavor f ON f.FlavorID = d.FlavorID JOIN tbl_size s ON s.SizeName = d.Size WHERE o.OrderID = @oid"
             cmd.ExecuteNonQuery()
 
+            trans.Commit() 
+
             MessageBox.Show("Order #" & orderId & " saved. Change: " & (payment - totalAmount).ToString("0.00"))
         Catch ex As Exception
+            If trans IsNot Nothing Then trans.Rollback() 
             MessageBox.Show("Failed: " & ex.Message)
             Return
         Finally
@@ -467,7 +474,7 @@ Public Class Form2
         TextBoxItem.Text = ""
         TextBoxStock.Text = ""
         TextBoxUnit.Text = ""
-        TextBoxStatus.Text = "Available"
+        TextBoxStatus.Text = "In Stock" 
         TextBoxCategory.Focus()
     End Sub
 
@@ -581,6 +588,7 @@ Public Class Form2
 
             LoadInventory()
 
+            ItemID.Text = ""
             TextBoxCategory.Clear()
             TextBoxItem.Clear()
             TextBoxStock.Clear()
@@ -607,7 +615,6 @@ Public Class Form2
         Try
             connection.Open()
 
-            ' Get the current stock and status.
             Dim cmd As New MySqlCommand("SELECT Stock, Status FROM tbl_inventory WHERE ItemID = @id", connection)
             cmd.Parameters.AddWithValue("@id", ItemID.Text)
 
@@ -620,14 +627,13 @@ Public Class Form2
 
                 reader.Close()
 
-                ' Toggle between Not Available and the correct stock status.
                 If currentStatus = "Not Available" Then
                     If stockValue <= 0 Then
                         newStatus = "Out of Stock"
                     ElseIf stockValue <= 10 Then
                         newStatus = "Low Stock"
                     Else
-                        newStatus = "Available"
+                        newStatus = "In Stock" 
                     End If
                 Else
                     newStatus = "Not Available"
@@ -698,6 +704,5 @@ Public Class Form2
             Application.Exit()
         End If
     End Sub
-
 
 End Class
