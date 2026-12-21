@@ -15,15 +15,12 @@ Public Class Form2
         DataGridViewOrders.DataSource = cart
         DataGridViewOrders.Columns(0).Visible = False
 
-        ComboBoxSize.Items.Add("Small")
-        ComboBoxSize.Items.Add("Medium")
-        ComboBoxSize.Items.Add("Large")
-        ComboBoxSize.SelectedIndex = 0
-
+    
         DateTimePickerFrom.Value = New Date(Date.Today.Year, Date.Today.Month, 1)
         DateTimePickerTo.Value = Date.Today
 
         LoadFlavors()
+        LoadSizes()
         LoadProducts()
         LoadInventory()
         LoadSales()
@@ -42,6 +39,27 @@ Public Class Form2
             MessageBox.Show("Failed: " & ex.Message)
         End Try
     End Sub
+    Private Sub LoadSizes()
+    Try
+        Dim query As String = "SELECT SizeName FROM tbl_size ORDER BY SizeKey"
+
+        Dim table As New DataTable
+        Dim adapter As New MySqlDataAdapter(query, connection)
+
+        adapter.Fill(table)
+
+        ComboBoxSize.DataSource = table
+        ComboBoxSize.DisplayMember = "SizeName"
+        ComboBoxSize.ValueMember = "SizeName"
+
+        If ComboBoxSize.Items.Count > 0 Then
+            ComboBoxSize.SelectedIndex = 0
+        End If
+
+    Catch ex As Exception
+        MessageBox.Show("Failed to load sizes: " & ex.Message)
+    End Try
+End Sub
 
     Private Sub LoadProducts()
         Try
@@ -275,9 +293,6 @@ Public Class Form2
             cmd.ExecuteNonQuery()
 
             cmd.CommandText = "INSERT IGNORE INTO tbl_flavor (FlavorID, Flavor) SELECT FlavorID, Flavor FROM tbl_products"
-            cmd.ExecuteNonQuery()
-
-            cmd.CommandText = "INSERT IGNORE INTO tbl_size (SizeName) VALUES ('Small'), ('Medium'), ('Large')"
             cmd.ExecuteNonQuery()
 
             cmd.CommandText = "INSERT INTO tbl_salesreport (OrderDetailID, OrderID, DateKey, FlavorKey, SizeKey, Quantity, UnitPrice, SalesAmount) SELECT d.OrderDetailID, o.OrderID, DATE_FORMAT(o.OrderDate, '%Y%m%d'), f.FlavorKey, s.SizeKey, d.Quantity, d.UnitPrice, d.Subtotal FROM tbl_orderdetails d JOIN tbl_orders o ON o.OrderID = d.OrderID JOIN tbl_flavor f ON f.FlavorID = d.FlavorID JOIN tbl_size s ON s.SizeName = d.Size WHERE o.OrderID = @oid"
